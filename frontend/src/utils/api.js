@@ -1,76 +1,58 @@
-import axios from 'axios';
-export const baseURL = 'https://ststas.dev/mesto/api';
-
-const axiosBase = axios.create({
-  baseURL,
-  withCredentials: true,
-  headers: {'Content-Type': 'application/json'}
-})
+import { apiClient, processError } from './apiClient';
 
 class Api {
-// функция обработки ошибок  
-  _processError(error) {
-    if (error.response) {
-      return Promise.reject(new Error(`Status: ${error.response.status}. Data ${error.response.data}`))
-    } else if (error.request) {
-      return Promise.reject(new Error(error.request))
-    } else {
-      console.log('Error', error.message);
-      return Promise.reject(new Error(error.message))
-    }
-  }
 
 // функция получения информации пользователя
   getUserInfo() {
-    return axiosBase.get('users/me')
+    return apiClient.get('users/me')
       .then(res => res.data)
-      .catch(error => this._processError(error));
+      .catch(processError);
   }
 
 // функция установки новой информации пользователя  
   setUserInfo(userData) {
-    return axiosBase.patch(`users/me`, userData)
+    return apiClient.patch(`users/me`, userData)
       .then(res => res.data)
-      .catch(error => this._processError(error));
+      .catch(processError);
   }
 
 // функция установки нового аватара пользователя
   setUserAvatar(userData) {
-    return axiosBase.patch(`users/me/avatar`, userData)
+    return apiClient.patch(`users/me/avatar`, userData)
       .then(res => res.data)
-      .catch(error => this._processError(error));
+      .catch(processError);
   }
 
 // функция получения информации о карточках
   getInitialCards() {
-    return axiosBase.get(`cards`)
+    return apiClient.get(`cards`)
       .then(res => res.data)
-      .catch(error => this._processError(error));
+      .catch(processError);
   }
 // функция добавления новой карточки
   addCard(cardData) {
-    return axiosBase.post(`cards`, cardData)
+    return apiClient.post(`cards`, cardData)
       .then(res => res.data)
-      .catch(error => this._processError(error));
+      .catch(processError);
   }
 
 // функция удаления карточки
   removeCard(idCard) {
-    return axiosBase.delete(`cards/${idCard}`)
+    return apiClient.delete(`cards/${idCard}`)
       .then(res => res.data)
-      .catch(error => this._processError(error));
+      .catch(processError);
   }
 
 // функция добавления/удаления лайка карточки
   changeLikeCardStatus(idCard, isLiked) {
     if(isLiked) {
-      return axiosBase.delete(`cards/${idCard}/likes`)
+      return apiClient.delete(`cards/${idCard}/likes`)
         .then(res => res.data)
-        .catch(error => this._processError(error));
+        .catch(processError);
     } else {
-      return axiosBase.put(`cards/${idCard}/likes`)
+      return apiClient.put(`cards/${idCard}/likes`)
         .then(res => res.data)
-        .catch(error => this._processError(error));
+        .catch(processError);
     }
   }
   
