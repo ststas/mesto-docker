@@ -1,0 +1,24 @@
+# Installed inside the image
+node_modules
+
+# Secrets must never get into the image: settings come from the environment
+# (docker compose env_file, Kubernetes ConfigMap/Secret)
+.env
+.env.*
+!.env.example
+*.pem
+
+# Logs go to stdout; old log files are not needed
+logs
+*.log
+
+# Not needed at runtime
+.git
+.gitignore
+.eslintrc
+.gitkeep
+.editorconfig
+Dockerfile*
+.dockerignore
+README.md
+.DS_Store

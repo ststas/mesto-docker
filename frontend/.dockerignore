@@ -1,0 +1,16 @@
+# Rebuilt inside the image
+node_modules
+build
+
+# Secrets and keys must never get into the build context
+.env*
+*.pem
+
+# Not needed for the build
+.git
+.gitkeep
+Dockerfile*
+.dockerignore
+README.md
+*.log
+.DS_Store

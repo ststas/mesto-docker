@@ -5,14 +5,16 @@ services:
     restart: unless-stopped
     build: ./backend
     container_name: mesto-backend
+    # Published on localhost only: the host nginx proxies /mesto/api/ here
     ports:
-      - "4001:4001"
-    volumes:
-      - ./backend:/app
+      - "127.0.0.1:4001:4001"
+    # Settings and secrets (URI, JWT_SECRET) are passed at runtime from the
+    # git-ignored backend/.env; it is no longer baked into the image
+    env_file:
+      - ./backend/.env
     environment:
       - NODE_ENV=production
       - PORT=4001
-      - MONGO_URI=mongodb://mongo:27017/mesto
     depends_on:
       - mongo
     networks:
@@ -24,21 +26,23 @@ services:
     restart: unless-stopped
     image: mongo:6
     container_name: mesto-mongo
+    # No published ports: the database has no authentication, so it must be
+    # reachable only by the backend over the compose network (mongo:27017)
     volumes:
       - mongo_mesto_data:/data/db
     networks:
       - mesto-network
     mem_limit: 128m
     memswap_limit: 150m
-    ports:
-      - "27018:27017"
 
   frontend:
     restart: unless-stopped
     build: ./frontend
     container_name: mesto-frontend
+    # nginx inside the container listens on 3000; the host nginx proxies
+    # /mesto/ to localhost:3001
     ports:
-      - "3001:3001"
+      - "127.0.0.1:3001:3000"
     depends_on:
       - backend
     networks:

@@ -1,49 +1,31 @@
-import axios from 'axios';
-const baseURL = 'https://ststas.dev/mesto/api'
-
-const axiosBase = axios.create({
-  baseURL,
-  withCredentials: true,
-  headers: {'Content-Type': 'application/json'}
-})
+import { apiClient, processError } from './apiClient';
 
 class Auth {
-  // функция обработки ошибок  
-  _processError(error) {
-    if (error.response) {
-      return Promise.reject(new Error(`Status: ${error.response.status}. Data ${error.response.data}`))
-    }
-    if (error.request) {
-      return Promise.reject(new Error(error.request))
-    } 
-    return Promise.reject(new Error(error.message))
-    
-  }
 
 // функция отправки данных для регистрации пользователя
   register (email, password) {
-    return axiosBase.post(`signup`, {email, password})
+    return apiClient.post(`signup`, {email, password})
       .then(res => res.data)
-      .catch(error => this._processError(error));
+      .catch(processError);
   }
 
 // функция отправки данных для авторизации пользователя
   authorize (email, password) {
-    return axiosBase.post(`signin`, {email, password})
+    return apiClient.post(`signin`, {email, password})
       .then(res => res.data)
-      .catch(error => this._processError(error));
+      .catch(processError);
   }
 // функция выхода из аккаунта 
   logout () {
-    return axiosBase.delete(`signout`)
+    return apiClient.delete(`signout`)
       .then(res => res.data)
-      .catch(error => this._processError(error));
+      .catch(processError);
   }
 // функция отправки данных для проверки валидности токена  
   checkToken() {
-    return axiosBase.get(`users/me`)
+    return apiClient.get(`users/me`)
       .then(res => res.data)
-      .catch(error => this._processError(error));
+      .catch(processError);
   }
 
 }  
