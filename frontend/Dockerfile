@@ -1,5 +1,7 @@
 # Stage 1: build the React app (homepage "/mesto" in package.json)
-FROM node:24-alpine AS build
+# The result is static files, the same for every CPU, so build once on the
+# build machine's own platform
+FROM --platform=$BUILDPLATFORM node:24-alpine AS build
 WORKDIR /frontend
 
 # Dependencies first: this layer is cached until package*.json changes
