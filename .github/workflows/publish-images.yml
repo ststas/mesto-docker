@@ -1,9 +1,12 @@
 name: Publish images
 
 # Builds the images for linux/amd64 (most servers) and linux/arm64 (Apple
-# Silicon, ARM servers). It deploys nothing.
+# Silicon, ARM servers).
 #   pull request - build only, to check that the images still build
-#   tag v1.2.3   - build and publish to ghcr.io with the tag 1.2.3
+#   tag v1.2.3   - build, publish to ghcr.io with the tag 1.2.3, and write
+#                  this version to the kubernetes-portfolio repository,
+#                  from which Argo CD updates the site
+#   tag v1.2.3-x - build and publish only
 on:
   pull_request:
     branches: [main]
@@ -55,3 +58,50 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.app }}
           cache-to: type=gha,scope=${{ matrix.app }},mode=max
+
+  deploy:
+    needs: image
+    if: github.event_name == 'push' && !contains(github.ref_name, '-')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    # Holds DEPLOY_KEY and allows only tags v*.*.*
+    environment: production
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    env:
+      PROJECT: mesto
+      # Images of this project in apps/<project>/values.yaml
+      IMAGES: "2"
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository_owner }}/kubernetes-portfolio
+          ref: main
+          ssh-key: ${{ secrets.DEPLOY_KEY }}
+
+      - name: Set the new version
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Not a release version: $version"; exit 1; }
+
+          file="apps/$PROJECT/values.yaml"
+          sed -i.bak -E "/^ +repository: ghcr\.io\//{n;s/tag: .*/tag: \"$version\"/;}" "$file"
+          rm "$file.bak"
+          [ "$(grep -c "tag: \"$version\"" "$file")" = "$IMAGES" ] || { echo "Expected $IMAGES image tags in $file"; exit 1; }
+
+          if git diff --quiet; then echo "$PROJECT already has $version"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "chore($PROJECT): release $version"
+
+          # Another project may push at the same moment
+          for attempt in 1 2 3 4 5; do
+            git push origin HEAD:main && exit 0
+            sleep "$attempt"
+            git pull --rebase origin main
+          done
+          exit 1
